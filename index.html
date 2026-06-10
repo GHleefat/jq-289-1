@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主动声纳探测系统 - Active Sonar Simulation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <h1>主动声纳探测系统</h1>
+            <div class="status-bar">
+                <span id="systemStatus" class="status-indicator active">● 系统在线</span>
+                <span class="status-text">深度: <span id="depthDisplay">150</span> m</span>
+                <span class="status-text">海况: <span id="seaState">3级</span></span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <aside class="control-panel">
+                <div class="panel-section">
+                    <h2>发射参数</h2>
+                    <div class="control-group">
+                        <label>发射功率: <span id="powerValue">80</span>%</label>
+                        <input type="range" id="powerControl" min="10" max="100" value="80">
+                    </div>
+                    <div class="control-group">
+                        <label>信号频率: <span id="freqValue">15</span> kHz</label>
+                        <input type="range" id="freqControl" min="1" max="50" value="15">
+                    </div>
+                    <div class="control-group">
+                        <label>脉冲宽度: <span id="pulseValue">50</span> ms</label>
+                        <input type="range" id="pulseControl" min="10" max="200" value="50">
+                    </div>
+                    <div class="control-group">
+                        <label>重复周期: <span id="prtValue">2.0</span> s</label>
+                        <input type="range" id="prtControl" min="0.5" max="5" step="0.1" value="2">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>接收参数</h2>
+                    <div class="control-group">
+                        <label>接收增益: <span id="gainValue">60</span> dB</label>
+                        <input type="range" id="gainControl" min="0" max="100" value="60">
+                    </div>
+                    <div class="control-group">
+                        <label>噪声抑制: <span id="noiseValue">40</span>%</label>
+                        <input type="range" id="noiseControl" min="0" max="100" value="40">
+                    </div>
+                    <div class="control-group">
+                        <label>检测阈值: <span id="thresholdValue">30</span>%</label>
+                        <input type="range" id="thresholdControl" min="0" max="100" value="30">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>目标列表</h2>
+                    <div id="targetList" class="target-list"></div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>操作控制</h2>
+                    <div class="button-group">
+                        <button id="btnPing" class="btn btn-primary">发射声脉冲</button>
+                        <button id="btnAuto" class="btn btn-secondary">自动发射: 关</button>
+                        <button id="btnAddTarget" class="btn btn-accent">添加目标</button>
+                        <button id="btnClear" class="btn btn-danger">清除记录</button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h2>测量信息</h2>
+                    <div class="measurement-box">
+                        <div class="measurement-item">
+                            <span class="label">目标距离:</span>
+                            <span id="measuredDistance">-- m</span>
+                        </div>
+                        <div class="measurement-item">
+                            <span class="label">径向速度:</span>
+                            <span id="measuredVelocity">-- m/s</span>
+                        </div>
+                        <div class="measurement-item">
+                            <span class="label">回波强度:</span>
+                            <span id="measuredStrength">-- dB</span>
+                        </div>
+                        <div class="measurement-item">
+                            <span class="label">信噪比:</span>
+                            <span id="measuredSNR">-- dB</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <section class="display-area">
+                <div class="waterfall-container">
+                    <div class="display-header">
+                        <h2>瀑布图显示 (Waterfall Display)</h2>
+                        <div class="legend">
+                            <div class="legend-bar">
+                                <div class="legend-gradient"></div>
+                            </div>
+                            <div class="legend-labels">
+                                <span>低</span>
+                                <span>中</span>
+                                <span>高</span>
+                            </div>
+                        </div>
+                    </div>
+                    <canvas id="waterfallCanvas" class="waterfall-canvas"></canvas>
+                    <div class="waterfall-labels">
+                        <div class="distance-scale">
+                            <span>0m</span>
+                            <span>250m</span>
+                            <span>500m</span>
+                            <span>750m</span>
+                            <span>1000m</span>
+                        </div>
+                        <div class="time-scale">
+                            <span class="time-label-bottom">现在</span>
+                            <span class="time-label-top">历史</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bottom-display">
+                    <div class="echo-display">
+                        <h3>当前回波信号</h3>
+                        <canvas id="echoCanvas" class="echo-canvas"></canvas>
+                    </div>
+                    <div class="pulse-display">
+                        <h3>发射脉冲</h3>
+                        <canvas id="pulseCanvas" class="pulse-canvas"></canvas>
+                    </div>
+                    <div class="info-display">
+                        <h3>探测日志</h3>
+                        <div id="logPanel" class="log-panel"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="targetModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>添加模拟目标</h3>
+            <div class="modal-form">
+                <div class="form-group">
+                    <label>目标类型</label>
+                    <select id="targetType">
+                        <option value="real">真实目标 (潜艇/舰船)</option>
+                        <option value="false">假目标 (诱饵/干扰)</option>
+                        <option value="clutter">混响/杂波</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>初始距离: <span id="modalDistValue">500</span> m</label>
+                    <input type="range" id="modalDistance" min="50" max="1000" value="500">
+                </div>
+                <div class="form-group">
+                    <label>移动速度: <span id="modalSpeedValue">0</span> m/s</label>
+                    <input type="range" id="modalSpeed" min="-10" max="10" step="0.5" value="0">
+                </div>
+                <div class="form-group">
+                    <label>反射强度: <span id="modalRCSValue">80</span>%</label>
+                    <input type="range" id="modalRCS" min="10" max="100" value="80">
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button id="btnConfirmTarget" class="btn btn-primary">确认添加</button>
+                <button id="btnCancelTarget" class="btn btn-secondary">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
